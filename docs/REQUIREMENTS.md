@@ -101,7 +101,7 @@
 
 ```
 dsh-prompt-tags/
-├─ package.json            # @dsh-external/dsh-prompt-tags；dsh.client 清单；exports ./client
+├─ package.json            # dsh-prompt-tags；dsh.client 清单；exports ./client
 ├─ tsconfig.json           # 编译 host src/ → lib/
 ├─ tsdown.config.ts        # client bundle → lib/client.js（ModuleLoader 包装）
 ├─ scripts/build.sh        # junction link DSH_CHECKOUT 依赖 + tsc（dev_build_plugin 调用）

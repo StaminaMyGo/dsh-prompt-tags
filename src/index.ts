@@ -1,5 +1,5 @@
 /**
- * @dsh-external/dsh-prompt-tags — host 半区
+ * dsh-prompt-tags — host 半区
  *
  * 常用提示词标签插件：在 Web GUI 对话框上栏提供常用提示词快捷标签栏。
  * host 职责：私有 webServer API（增删改查/排序）+ JSON 文件持久化 + 简写生成。
@@ -200,5 +200,5 @@ export function apply(ctx: AppContext): void {
         fail(res, String(error instanceof Error ? error.message : error), 400)
       }
     },
-  }), '@dsh-external/dsh-prompt-tags: api')
+  }), 'dsh-prompt-tags: api')
 }

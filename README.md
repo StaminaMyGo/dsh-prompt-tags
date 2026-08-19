@@ -64,12 +64,13 @@ dsh plugin --profile web add <本目录>
 ```
 src/index.ts          host：webServer 私有 API + JSON 持久化 + 简写生成
 src/client/index.ts   client：conversation.input.dock 标签栏（React，React.createElement）
-scripts/build.sh      构建脚本（junction link 检出依赖 + tsc）
+scripts/build.mjs     跨平台构建脚本（junction link 检出依赖 + tsc；Windows/Linux/macOS 均可用）
+scripts/build.sh      原 bash 构建脚本（保留兼容）
 tsdown.config.ts      client bundle 配置（ModuleLoader 包装，react 走共享模块）
 docs/REQUIREMENTS.md  需求细化与设计决策
 ```
 
-- Host 构建：`bash scripts/build.sh`（Windows 无 bash 时：按脚本内 link 步骤建 junction，然后 `node <checkout>/node_modules/typescript/bin/tsc -p tsconfig.json`）。
+- Host 构建：`npm run build`（自动建 junction 并调用检出目录的 tsc；等价旧命令 `DSH_CHECKOUT=<checkout> bash scripts/build.sh`）。
 - Client 构建：`npm run build:client`（tsdown → `lib/client.js`）。
 - 客户端注入后**刷新页面**加载新 bundle；改 UI 后可用注入器 `dev_reload_package` 联动刷新。
 

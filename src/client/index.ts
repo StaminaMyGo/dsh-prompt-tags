@@ -1,5 +1,5 @@
 /**
- * @dsh-external/dsh-prompt-tags — client 半区
+ * dsh-prompt-tags — client 半区
  *
  * 对话框上栏「常用提示词」标签栏：
  * - 挂载点 conversation.input.dock（输入框正上方整行带，order 30，紧贴输入卡）
@@ -11,11 +11,7 @@
  * 构建：npm run build:client（tsdown → lib/client.js，react 走共享模块 require）
  */
 import * as React from 'react'
-import type { SlotsService } from '@deepseek-ai/dsh-client-ui-slots'
-
-type ClientContext = {
-  slots: SlotsService
-}
+import type { ClientContext } from '@deepseek-ai/dsh-client-runtime/client'
 
 export const inject = ['slots']
 
@@ -131,6 +127,7 @@ const CSS = `
 .pt-action.primary{background:var(--dsw-alias-brand-primary,#4d9fff);border-color:transparent;color:#fff;font-weight:600}
 .pt-action:disabled{opacity:.5;cursor:not-allowed}
 .pt-error{padding:4px 10px;font-size:11px;color:var(--dsw-alias-state-error-primary,#ef6a6a);border-top:1px solid var(--dsw-alias-border-l1,#2c313d)}
+.pt-error-inline{color:var(--dsw-alias-state-error-primary,#ef6a6a)}
 .pt-counter{font-size:11px;color:var(--dsw-alias-label-secondary,#9aa1af);text-align:right}
 `
 
@@ -197,7 +194,7 @@ function PromptTagsBar(props: DockEntryProps): React.ReactElement {
   const remove = async (id: string): Promise<void> => {
     try {
       await api('/remove', { id })
-      setTags(tags.filter((t) => t.id !== id))
+      setTags((prev) => prev.filter((t) => t.id !== id))
     } catch (e) {
       setErrorAnd(e)
       void refresh().catch(setErrorAnd)
@@ -205,13 +202,15 @@ function PromptTagsBar(props: DockEntryProps): React.ReactElement {
   }
 
   const move = async (id: string, to: number): Promise<void> => {
-    const from = tags.findIndex((t) => t.id === id)
-    if (from < 0) return
-    const next = [...tags]
-    const [moved] = next.splice(from, 1)
-    if (!moved) return
-    next.splice(Math.min(Math.max(0, to), next.length), 0, moved)
-    setTags(next)
+    setTags((prev) => {
+      const from = prev.findIndex((t) => t.id === id)
+      if (from < 0) return prev
+      const next = [...prev]
+      const [moved] = next.splice(from, 1)
+      if (!moved) return prev
+      next.splice(Math.min(Math.max(0, to), next.length), 0, moved)
+      return next
+    })
     try {
       await api('/move', { id, to })
     } catch (e) {
@@ -391,9 +390,14 @@ function PromptTagsBar(props: DockEntryProps): React.ReactElement {
       ? React.createElement('span', { key: 'h', className: 'pt-hint' }, '常用提示词')
       : null
 
+  const errorInline = error !== null && !formOpen
+    ? React.createElement('span', { key: 'e', className: 'pt-hint pt-error-inline' }, error)
+    : null
+
   return React.createElement('div', { ref: rootRef, className: 'pt-bar' }, [
     React.createElement('div', { key: 'left', className: 'pt-left' }, [
       hint,
+      errorInline,
       ...visible.map(chip),
       moreButton,
     ]),
