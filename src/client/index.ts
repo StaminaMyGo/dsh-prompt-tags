@@ -124,7 +124,8 @@ const CSS = `
 .pt-action{border:1px solid var(--dsw-alias-border-l2,#3a4150);border-radius:8px;padding:5px 14px;font-size:12.5px;cursor:pointer;
   background:var(--dsw-alias-bg-layer-2,#21252e);color:var(--dsw-alias-label-secondary,#9aa1af)}
 .pt-action:hover{color:var(--dsw-alias-label-primary,#e8eaf0)}
-.pt-action.primary{background:var(--dsw-alias-brand-primary,#4d9fff);border-color:transparent;color:#fff;font-weight:600}
+.pt-action.primary{background:var(--dsw-alias-button-primary-fill,var(--dsw-alias-brand-primary,#4d9fff));border-color:transparent;color:var(--dsw-alias-label-primary-foreground,#fff);font-weight:600}
+.pt-action.primary:hover:not(:disabled){background:var(--dsw-alias-button-primary-hover)}
 .pt-action:disabled{opacity:.5;cursor:not-allowed}
 .pt-error{padding:4px 10px;font-size:11px;color:var(--dsw-alias-state-error-primary,#ef6a6a);border-top:1px solid var(--dsw-alias-border-l1,#2c313d)}
 .pt-error-inline{color:var(--dsw-alias-state-error-primary,#ef6a6a)}
