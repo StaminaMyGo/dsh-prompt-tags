@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>dsh-prompt-tags 功能展示原型</title>
+<style>
+  :root {
+    --bg-base: #12141a;
+    --bg-layer-1: #1a1d24;
+    --bg-layer-2: #21252e;
+    --bg-overlay: #262b36;
+    --border-l1: #2c313d;
+    --border-l2: #3a4150;
+    --brand: #4d9fff;
+    --label-1: #e8eaf0;
+    --label-2: #9aa1af;
+    --label-3: #6b7280;
+    --danger: #ef6a6a;
+    --chip-bg: #232936;
+    --chip-hover: #2b3342;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0c0e13;
+    color: var(--label-1);
+    font-family: -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+    display: flex; gap: 18px; padding: 20px; align-items: flex-start;
+  }
+  .panel {
+    width: 470px; background: var(--bg-base); border: 1px solid var(--border-l1);
+    border-radius: 14px; overflow: hidden; flex: none;
+  }
+  .panel-head {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 14px; font-size: 13px; font-weight: 600;
+    background: var(--bg-layer-1); border-bottom: 1px solid var(--border-l1);
+  }
+  .panel-head .no {
+    background: var(--brand); color: #fff; border-radius: 50%;
+    width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700;
+  }
+  .panel-head .sub { color: var(--label-3); font-weight: 400; font-size: 11px; margin-left: auto; }
+  .chat {
+    height: 210px; padding: 14px; display: flex; flex-direction: column; gap: 10px;
+    overflow: hidden; position: relative;
+  }
+  .msg { max-width: 78%; padding: 8px 12px; border-radius: 12px; font-size: 12.5px; line-height: 1.55; }
+  .msg.user { align-self: flex-end; background: var(--brand); color: #fff; }
+  .msg.bot { align-self: flex-start; background: var(--bg-layer-1); border: 1px solid var(--border-l1); color: var(--label-2); }
+  .composer-wrap { padding: 0 12px 12px; position: relative; }
+  /* ========== 标签栏（对话框上栏） ========== */
+  .tagbar {
+    position: relative;
+    display: flex; align-items: center; gap: 6px;
+    padding: 7px 10px; margin-bottom: 6px;
+    background: var(--bg-layer-1); border: 1px solid var(--border-l1); border-radius: 10px;
+    min-height: 36px;
+  }
+  .tagbar .left { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; overflow: hidden; }
+  .tagbar .right { display: flex; align-items: center; gap: 6px; flex: none; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 4px; flex: none;
+    padding: 3px 10px; border-radius: 999px; cursor: pointer;
+    background: var(--chip-bg); border: 1px solid var(--border-l1);
+    font-size: 12px; color: var(--label-1); white-space: nowrap;
+  }
+  .chip:hover { background: var(--chip-hover); border-color: var(--border-l2); }
+  .chip .x {
+    display: none; width: 14px; height: 14px; border-radius: 50%;
+    align-items: center; justify-content: center; font-size: 10px; color: var(--label-3);
+  }
+  .chip:hover .x { display: inline-flex; background: rgba(239,106,106,.15); color: var(--danger); }
+  .more-btn, .add-btn {
+    flex: none; height: 24px; border-radius: 999px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 12px; color: var(--label-2);
+    background: transparent; border: 1px dashed var(--border-l2); padding: 0 10px;
+  }
+  .more-btn:hover, .add-btn:hover { color: var(--brand); border-color: var(--brand); }
+  .add-btn { width: 26px; padding: 0; justify-content: center; font-size: 15px; font-weight: 600; border-style: solid; }
+  /* ========== 向上展开的浮层（更多 / 添加） ========== */
+  .float {
+    position: absolute; left: 10px; right: 10px; bottom: calc(100% + 8px);
+    background: var(--bg-overlay); border: 1px solid var(--border-l2);
+    border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.45);
+    z-index: 20; overflow: hidden;
+  }
+  .float .caret { position: absolute; bottom: -6px; left: 26px; width: 12px; height: 12px;
+    background: var(--bg-overlay); border-right: 1px solid var(--border-l2); border-bottom: 1px solid var(--border-l2);
+    transform: rotate(45deg); }
+  .more-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 9px 12px; font-size: 12.5px; cursor: pointer;
+    border-bottom: 1px solid var(--border-l1);
+  }
+  .more-item:last-child { border-bottom: none; }
+  .more-item:hover { background: var(--bg-layer-2); }
+  .more-item .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .more-item .full { color: var(--label-3); font-size: 11px; flex: none; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .more-item .ops { display: flex; gap: 2px; flex: none; }
+  .op {
+    width: 22px; height: 22px; border-radius: 6px; font-size: 11px; color: var(--label-3);
+    display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; cursor: pointer;
+  }
+  .op:hover { color: var(--label-1); background: var(--chip-bg); border-color: var(--border-l1); }
+  .op.del:hover { color: var(--danger); border-color: rgba(239,106,106,.4); }
+  .add-box { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .add-box .field-label { font-size: 11px; color: var(--label-3); margin-bottom: 4px; }
+  .add-box textarea {
+    width: 100%; height: 88px; resize: none; border-radius: 8px;
+    background: var(--bg-layer-2); border: 1px solid var(--border-l2); color: var(--label-1);
+    padding: 8px 10px; font-size: 12.5px; font-family: inherit; line-height: 1.55; outline: none;
+  }
+  .add-box textarea:focus { border-color: var(--brand); }
+  .add-box .label-row { display: flex; align-items: center; gap: 8px; }
+  .add-box .label-preview {
+    flex: 1; font-size: 12px; color: var(--label-2);
+    background: var(--chip-bg); border: 1px solid var(--border-l1); border-radius: 8px;
+    padding: 6px 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .add-box .label-preview b { color: var(--brand); font-weight: 500; }
+  .add-box .actions { display: flex; justify-content: flex-end; gap: 8px; }
+  .btn {
+    border: none; border-radius: 8px; padding: 6px 16px; font-size: 12.5px; cursor: pointer;
+  }
+  .btn.ghost { background: var(--bg-layer-2); color: var(--label-2); border: 1px solid var(--border-l2); }
+  .btn.primary { background: var(--brand); color: #fff; font-weight: 600; }
+  /* composer 卡片 */
+  .card {
+    background: var(--bg-layer-1); border: 1px solid var(--border-l1); border-radius: 12px;
+    padding: 10px 12px;
+  }
+  .card .draft {
+    min-height: 40px; color: var(--label-3); font-size: 12.5px; padding: 4px 2px;
+  }
+  .card .toolrow { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .card .toolrow .spacer { flex: 1; }
+  .pill { font-size: 11px; color: var(--label-2); border: 1px solid var(--border-l2); border-radius: 6px; padding: 3px 8px; }
+  .send {
+    background: var(--brand); color: #fff; border: none; border-radius: 8px;
+    width: 30px; height: 30px; font-size: 14px; cursor: pointer;
+  }
+  .foot { text-align: center; padding: 8px; font-size: 11px; color: var(--label-3); border-top: 1px solid var(--border-l1); background: var(--bg-layer-1); }
+  .legend { text-align: center; margin-top: 16px; font-size: 12px; color: var(--label-3); }
+</style>
+</head>
+<body>
+
+<!-- ================= 面板 1：默认状态 ================= -->
+<div class="panel">
+  <div class="panel-head"><span class="no">1</span> 默认状态 <span class="sub">5 个标签 + 更多(3) + 右侧「＋」</span></div>
+  <div class="chat">
+    <div class="msg user">帮我总结一下这个项目的架构</div>
+    <div class="msg bot">好的，项目采用插件化架构……</div>
+  </div>
+  <div class="composer-wrap">
+    <div class="tagbar">
+      <div class="left">
+        <span class="chip">总结要点</span>
+        <span class="chip">翻译成英文</span>
+        <span class="chip">代码审查</span>
+        <span class="chip">写单元测试</span>
+        <span class="chip">精简回答</span>
+        <button class="more-btn">更多 (3) ▾</button>
+      </div>
+      <div class="right">
+        <button class="add-btn" title="添加常用提示词">＋</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="draft">输入消息，Enter 发送…</div>
+      <div class="toolrow">
+        <span class="pill">⌘ 访问模式</span>
+        <span class="pill">deepseek-chat</span>
+        <span class="spacer"></span>
+        <button class="send">➤</button>
+      </div>
+    </div>
+  </div>
+  <div class="foot">点击标签 → 填入输入框 · 悬停胶囊显示 × 删除 · 拖拽排序</div>
+</div>
+
+<!-- ================= 面板 2：更多菜单（向上展开） ================= -->
+<div class="panel">
+  <div class="panel-head"><span class="no">2</span> 更多菜单 <span class="sub">点击「更多」向上方打开</span></div>
+  <div class="chat">
+    <div class="msg user">这段代码有性能问题吗？</div>
+    <div class="msg bot">有几处可以优化：……</div>
+  </div>
+  <div class="composer-wrap">
+    <div class="tagbar">
+      <div class="float">
+        <div class="caret"></div>
+        <div class="more-item">
+          <span class="label">周报生成</span>
+          <span class="full">根据本周提交记录生成一份周报，包含……</span>
+          <span class="ops">
+            <button class="op" title="上移">↑</button>
+            <button class="op" title="下移">↓</button>
+            <button class="op" title="编辑">✎</button>
+            <button class="op del" title="删除">✕</button>
+          </span>
+        </div>
+        <div class="more-item">
+          <span class="label">提取关键数据</span>
+          <span class="full">从这段文本中提取所有关键数据点，列成表格……</span>
+          <span class="ops">
+            <button class="op" title="上移">↑</button>
+            <button class="op" title="下移">↓</button>
+            <button class="op" title="编辑">✎</button>
+            <button class="op del" title="删除">✕</button>
+          </span>
+        </div>
+        <div class="more-item">
+          <span class="label">语气友好</span>
+          <span class="full">请用友好、鼓励的语气重新表述以下内容……</span>
+          <span class="ops">
+            <button class="op" title="上移">↑</button>
+            <button class="op" title="下移">↓</button>
+            <button class="op" title="编辑">✎</button>
+            <button class="op del" title="删除">✕</button>
+          </span>
+        </div>
+      </div>
+      <div class="left">
+        <span class="chip">总结要点</span>
+        <span class="chip">翻译成英文</span>
+        <span class="chip">代码审查</span>
+        <span class="chip">写单元测试</span>
+        <span class="chip">精简回答</span>
+        <button class="more-btn" style="color:var(--brand);border-color:var(--brand)">更多 (3) ▴</button>
+      </div>
+      <div class="right">
+        <button class="add-btn" title="添加常用提示词">＋</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="draft">输入消息，Enter 发送…</div>
+      <div class="toolrow">
+        <span class="pill">⌘ 访问模式</span>
+        <span class="pill">deepseek-chat</span>
+        <span class="spacer"></span>
+        <button class="send">➤</button>
+      </div>
+    </div>
+  </div>
+  <div class="foot">菜单项悬停显示完整提示词 · 每项可 上移 / 下移 / 编辑 / 删除</div>
+</div>
+
+<!-- ================= 面板 3：添加提示词 ================= -->
+<div class="panel">
+  <div class="panel-head"><span class="no">3</span> 添加提示词 <span class="sub">点击「＋」向上展开 · 粘贴关键词 → 完成</span></div>
+  <div class="chat">
+    <div class="msg user">翻译一下这段</div>
+    <div class="msg bot">当然，这段内容译为……</div>
+  </div>
+  <div class="composer-wrap">
+    <div class="tagbar">
+      <div class="float" style="left:auto; right:0;">
+        <div class="caret" style="left:auto; right:24px;"></div>
+        <div class="add-box">
+          <div>
+            <div class="field-label">常用提示词（粘贴关键词）</div>
+            <textarea>请用中文回答我的问题，并给出要点列表</textarea>
+          </div>
+          <div>
+            <div class="field-label">标签简写（自动生成，可修改）</div>
+            <div class="label-row">
+              <span class="label-preview"><b>请用中文回答…</b>（自动生成，点击可编辑）</span>
+            </div>
+          </div>
+          <div class="actions">
+            <button class="btn ghost">取消</button>
+            <button class="btn primary">完成</button>
+          </div>
+        </div>
+      </div>
+      <div class="left">
+        <span class="chip">总结要点</span>
+        <span class="chip">翻译成英文</span>
+        <span class="chip">代码审查</span>
+        <span class="chip">写单元测试</span>
+        <span class="chip">精简回答</span>
+        <button class="more-btn">更多 (3) ▾</button>
+      </div>
+      <div class="right">
+        <button class="add-btn" style="color:var(--brand);border-color:var(--brand)">＋</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="draft">输入消息，Enter 发送…</div>
+      <div class="toolrow">
+        <span class="pill">⌘ 访问模式</span>
+        <span class="pill">deepseek-chat</span>
+        <span class="spacer"></span>
+        <button class="send">➤</button>
+      </div>
+    </div>
+  </div>
+  <div class="foot">去重校验 · 上限 2000 字符 · 完成后新标签立即出现在标签栏</div>
+</div>
+
+<div class="legend">dsh-prompt-tags 常用提示词标签 · 功能展示原型（阶段 1）</div>
+</body>
+</html>

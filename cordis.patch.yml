@@ -1,0 +1,5 @@
+# dsh-prompt-tags bundle 层：插入常用提示词标签插件。
+- insert:
+    - id: dsh-prompt-tags
+      name: dsh-prompt-tags
+      config: {}
